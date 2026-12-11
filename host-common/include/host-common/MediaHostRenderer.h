@@ -67,6 +67,14 @@ public:
             MediaTexturePool::TextureFrame frame,
             void* metadata = nullptr);
 
+    // MV-HEVC uses explicit success/failure results to keep its stereo
+    // publication state independent from legacy codec behavior.
+    bool renderMvHevcToHostColorBuffer(int hostColorBufferId,
+                                       unsigned int outputWidth,
+                                       unsigned int outputHeight,
+                                       uint8_t* decodedFrame,
+                                       void* metadata = nullptr);
+
     MediaHostRenderer();
     ~MediaHostRenderer();
 

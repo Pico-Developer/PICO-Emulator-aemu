@@ -16,42 +16,32 @@
 
 #include "host-common/MediaSnapshotState.h"
 #include "host-common/MediaVideoHelper.h"
-#include "host-common/YuvConverter.h"
 
+#include <cstddef>
 #include <cstdint>
-#include <list>
-#include <mutex>
 #include <string>
 #include <vector>
 
 extern "C" {
-#include <libavcodec/avcodec.h>   // for AVCodecContext, AVPacket
-#include <libavformat/avio.h>     // for avio_open, AVIO_FLAG_...
-#include <libavutil/avutil.h>     // for AVMediaType, AVMEDIA_...
-#include <libavutil/dict.h>       // for AVDictionary
-#include <libavutil/error.h>      // for av_make_error_string
-#include <libavutil/frame.h>      // for AVFrame, av_frame_alloc
-#include <libavutil/log.h>        // for av_log_set_callback
-#include <libavutil/pixfmt.h>     // for AVPixelFormat, AV_PIX...
-#include <libavutil/rational.h>   // for AVRational
-#include <libavutil/samplefmt.h>  // for AVSampleFormat
-#include <libavutil/timestamp.h>
+struct AVCodec;
+struct AVCodecContext;
+struct AVFrame;
+struct SwsContext;
 }
-
-#include <stdio.h>
-#include <string.h>
-
-#include <stddef.h>
 
 namespace android {
 namespace emulation {
 
-class MediaFfmpegVideoHelper : public MediaVideoHelper {
+class MediaFfmpegVideoHelper final : public MediaVideoHelper {
 public:
-    MediaFfmpegVideoHelper(int type, int threads);
+    MediaFfmpegVideoHelper(int codecType, int threadCount);
     ~MediaFfmpegVideoHelper() override;
 
-    // return true if success; false otherwise
+    MediaFfmpegVideoHelper(const MediaFfmpegVideoHelper&) = delete;
+    MediaFfmpegVideoHelper& operator=(const MediaFfmpegVideoHelper&) = delete;
+
+    // All methods must be called serially by the owner.
+    // Initializes the decoder and returns whether setup succeeded.
     bool init() override;
     void decode(const uint8_t* frame,
                 size_t szBytes,
@@ -59,23 +49,30 @@ public:
     void flush() override;
     void deInit() override;
 
-    // this is special helper function, mostly used by apple vtb
-    // to reorder the output frames
+    // Returns the FFmpeg reorder depth used by VideoToolbox.
     int frameReorderBufferSize() const;
+
+    void setViewIds(const std::string& viewIds);
+
 private:
-    std::vector<uint8_t> mDecodedFrame;
-
-    int mType = 0;
+    int mCodecType = 0;
     int mThreadCount = 1;
+    bool mInitialized = false;
 
-    // ffmpeg stuff
-    const AVCodec* mCodec = nullptr;
+    // FFmpeg decoder state.
     AVCodecContext* mCodecCtx = nullptr;
     AVFrame* mFrame = nullptr;
-    AVPacket mPacket;
+    SwsContext* mSwsContext = nullptr;
+    int mSwsWidth = 0;
+    int mSwsHeight = 0;
+    int mSwsSourceFormat = -1;
+    int mOutputSize = 0;
 
-    void copyFrame();
-    void fetchAllFrames();
+    std::string mViewIds;
+
+    bool convertFrameToI420(std::vector<uint8_t>* output);
+    bool copyFrame(MediaSnapshotState::FrameInfo* frameInfo);
+    bool fetchAllFrames();
 };  // MediaFfmpegVideoHelper
 
 }  // namespace emulation

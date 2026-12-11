@@ -76,7 +76,11 @@ typedef struct QAndroidEmulatorWindowAgent {
 
     bool (*isDebugRom)(void);
 
+    bool (*getProductName)(void* name);
+
     bool (*getHoudiniExpireDate)(void* date);
+
+    bool (*getVersionSdk)(int* data);
 
     // Shows a message to the user.
     void (*showMessage)(const char* message, WindowMessageType type, int timeoutMs);

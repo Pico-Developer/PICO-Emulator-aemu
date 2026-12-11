@@ -64,7 +64,7 @@ void MediaSnapshotState::saveDecodedFrame(std::vector<uint8_t> data,
     savedFrames.push_back(std::move(frame));
 }
 
-void MediaSnapshotState::saveDecodedFrame(std::vector<uint32_t> texture,
+void MediaSnapshotState::saveDecodedFrame(std::vector<uint64_t> texture,
                                           int width,
                                           int height,
                                           uint64_t pts,

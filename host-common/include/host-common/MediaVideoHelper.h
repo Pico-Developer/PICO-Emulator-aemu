@@ -42,9 +42,10 @@ public:
     virtual void flush() {}
     virtual void deInit() {}
 
-    bool receiveFrame(MediaSnapshotState::FrameInfo* pFrameInfo);
+    virtual bool receiveFrame(MediaSnapshotState::FrameInfo* pFrameInfo);
     void setIgnoreDecodedFrames() { mIgnoreDecoderOutput = true; }
     void setSaveDecodedFrames() { mIgnoreDecoderOutput = false; }
+    bool ignoringDecodedFrames() const { return mIgnoreDecoderOutput; }
 
     virtual int error() const { return 0; }
     virtual bool good() const { return true; }

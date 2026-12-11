@@ -22,8 +22,39 @@
 #include <cstdio>
 #include <cstring>
 #include <iostream>
+#include <vector>
 
 #include "compat_compiler.h"
+
+namespace {
+
+bool convertUtf8ToWide(const char* utf8, std::vector<wchar_t>* wide) {
+    const int wideSize = MultiByteToWideChar(
+            CP_UTF8, MB_ERR_INVALID_CHARS, utf8, -1, nullptr, 0);
+    if (wideSize <= 0) {
+        return false;
+    }
+
+    wide->resize(wideSize);
+    return MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, utf8, -1,
+                               wide->data(), wideSize) == wideSize;
+}
+
+bool convertWideToUtf8(const wchar_t* wide,
+                       char* utf8,
+                       size_t utf8Capacity) {
+    const int utf8Size = WideCharToMultiByte(
+            CP_UTF8, WC_ERR_INVALID_CHARS, wide, -1, nullptr, 0, nullptr,
+            nullptr);
+    if (utf8Size <= 0 || static_cast<size_t>(utf8Size) > utf8Capacity) {
+        return false;
+    }
+
+    return WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, wide, -1, utf8,
+                               utf8Size, nullptr, nullptr) == utf8Size;
+}
+
+}  // namespace
 
 ANDROID_BEGIN_HEADER
 
@@ -65,16 +96,32 @@ int mkstemp(char* tmplate) {
         return -1;
     }
 
+    const size_t templateCapacity = std::strlen(tmplate) + 1;
+    std::vector<wchar_t> wideTemplate;
+    if (!convertUtf8ToWide(tmplate, &wideTemplate)) {
+        errno = EILSEQ;
+        return -1;
+    }
+
     // Generate a unique filename
-    if (_mktemp_s(tmplate, std::strlen(tmplate) + 1) != 0) {
+    if (_wmktemp_s(wideTemplate.data(), wideTemplate.size()) != 0) {
         errno = EIO;  // I/O error
+        return -1;
+    }
+
+    if (!convertWideToUtf8(wideTemplate.data(), tmplate, templateCapacity)) {
+        errno = EILSEQ;
         return -1;
     }
 
     // Open the file with read and write access
     int fd;
-    if (_sopen_s(&fd, tmplate, _O_RDWR | _O_CREAT | _O_EXCL, _SH_DENYNO, _S_IREAD | _S_IWRITE) !=
-        0) {
+    const errno_t openError =
+            _wsopen_s(&fd, wideTemplate.data(),
+                      _O_RDWR | _O_CREAT | _O_EXCL, _SH_DENYNO,
+                      _S_IREAD | _S_IWRITE);
+    if (openError != 0) {
+        errno = openError;
         return -1;
     }
 

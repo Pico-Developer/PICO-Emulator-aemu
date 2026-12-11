@@ -13,11 +13,14 @@
 // limitations under the License.
 
 #pragma once
-#include "aemu/base/files/Stream.h"
 
-#include <stddef.h>
+#include <cstddef>
+#include <cstdint>
 #include <list>
+#include <utility>
 #include <vector>
+
+#include "aemu/base/files/Stream.h"
 
 namespace android {
 namespace emulation {
@@ -25,56 +28,63 @@ namespace emulation {
 class MediaSnapshotHelper;
 
 class MediaSnapshotState {
-public:
+   public:
     struct ColorAspects {
-        unsigned int primaries;
-        unsigned int range;
-        unsigned int transfer;
-        unsigned int space;
+        unsigned int primaries = 0;
+        unsigned int range = 0;
+        unsigned int transfer = 0;
+        unsigned int space = 0;
     };
 
     struct PacketInfo {
         std::vector<uint8_t> data;
-        uint64_t pts;
+        uint64_t pts = 0;
     };
 
     struct FrameInfo {
         std::vector<uint8_t> data;
-        std::vector<uint32_t> texture;
-        int width;
-        int height;
-        uint64_t pts;
-        ColorAspects color;
+        std::vector<uint64_t> texture;
+        int width = 0;
+        int height = 0;
+        uint64_t pts = 0;
+        ColorAspects color{};
+        int view_id = -1;
     };
 
+    // Legacy codecs keep the historical adjacent-same-PTS dedup behavior.
     bool savePacket(std::vector<uint8_t> data, uint64_t pts = 0);
+    // MV-HEVC may legitimately emit multiple access units with the same PTS, so
+    // callers that need exact packet replay should bypass the legacy dedup.
+    bool savePacketAllowDuplicatePts(std::vector<uint8_t> data, uint64_t pts = 0);
     void saveSps(std::vector<uint8_t> xsps) { sps = std::move(xsps); }
     void savePps(std::vector<uint8_t> xpps) { pps = std::move(xpps); }
 
-    void saveDecodedFrame(std::vector<uint8_t> data,
-                          int width = 0,
-                          int height = 0,
-                          uint64_t pts = 0,
-                          ColorAspects xcolor = ColorAspects{});
+    void saveDecodedFrame(std::vector<uint8_t> data, int width = 0, int height = 0,
+                          uint64_t pts = 0, ColorAspects xcolor = {0, 0, 0, 0}, int view_id = -1);
 
-    void saveDecodedFrame(std::vector<uint32_t> texture,
-                          int width = 0,
-                          int height = 0,
-                          uint64_t pts = 0,
-                          ColorAspects xcolor = ColorAspects{});
+    void saveDecodedFrame(std::vector<uint64_t> texture, int width = 0, int height = 0,
+                          uint64_t pts = 0, ColorAspects xcolor = {0, 0, 0, 0}, int view_id = -1);
 
-    void saveDecodedFrame(FrameInfo frame) {
-        savedFrames.push_back(std::move(frame));
-    }
+    void saveDecodedFrame(FrameInfo frame) { savedFrames.push_back(std::move(frame)); }
 
-    void save(base::Stream* stream) const;
-    void load(base::Stream* stream);
+    void save(base::Stream* stream, bool saveViewId = false) const;
+    void load(base::Stream* stream, bool loadViewId = false);
+    bool loadSucceeded() const { return !mLoadFailed; }
 
     FrameInfo* frontFrame() {
         if (savedFrames.empty()) {
             return nullptr;
         }
         return &(savedFrames.front());
+    }
+
+    bool containsFrame(uint64_t pts, int viewId) const {
+        for (const FrameInfo& frame : savedFrames) {
+            if (frame.pts == pts && frame.view_id == viewId) {
+                return true;
+            }
+        }
+        return false;
     }
 
     void discardFrontFrame() {
@@ -85,31 +95,31 @@ public:
 
     friend MediaSnapshotHelper;
 
-private:
+   private:
     std::vector<uint8_t> sps;  // sps NALU
     std::vector<uint8_t> pps;  // pps NALU
     std::vector<PacketInfo> savedPackets;
-    FrameInfo savedDecodedFrame;  // only one or nothing
+    // Legacy single-frame slot kept for older codec paths that still restore
+    // one decoded output directly instead of walking |savedFrames|.
+    FrameInfo savedDecodedFrame;
+    // Guest-visible decoded outputs stay queued here in presentation order.
     std::list<FrameInfo> savedFrames;
 
-private:
     bool savePacket(const uint8_t* frame, size_t size, uint64_t pts = 0);
+    bool savePacketAllowDuplicatePts(const uint8_t* frame, size_t size, uint64_t pts = 0);
 
-    //    void saveVec(base::Stream* stream, const std::vector<uint8_t>& vec)
-    //    const;
-
-    void saveFrameInfo(base::Stream* stream, const FrameInfo& frame) const;
+    void saveFrameInfo(base::Stream* stream, const FrameInfo& frame, bool saveViewId) const;
 
     void savePacketInfo(base::Stream* stream, const PacketInfo& pkt) const;
     void saveColor(base::Stream* stream, const ColorAspects& color) const;
 
-    void loadFrameInfo(base::Stream* stream, FrameInfo& frame);
+    bool loadFrameInfo(base::Stream* stream, FrameInfo& frame, bool loadViewId);
 
-    void loadPacketInfo(base::Stream* stream, PacketInfo& pkt);
+    bool loadPacketInfo(base::Stream* stream, PacketInfo& pkt);
 
-    void loadColor(base::Stream* stream, ColorAspects& color) const;
+    bool loadColor(base::Stream* stream, ColorAspects& color) const;
 
-    //    void loadVec(base::Stream* stream, std::vector<uint8_t>& vec);
+    bool mLoadFailed = false;
 };
 
 }  // namespace emulation

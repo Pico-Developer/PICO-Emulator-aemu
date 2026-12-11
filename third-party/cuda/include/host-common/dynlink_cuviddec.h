@@ -497,7 +497,23 @@ typedef struct _CUVIDHEVCPICPARAMS
 
     unsigned char bit_depth_luma_minus8;
     unsigned char bit_depth_chroma_minus8;
-    unsigned char reserved1[14];
+    // SPS/PPS extension fields.
+    unsigned char log2_max_transform_skip_block_size_minus2;
+    unsigned char log2_sao_offset_scale_luma;
+    unsigned char log2_sao_offset_scale_chroma;
+    unsigned char high_precision_offsets_enabled_flag;
+
+    // MV-HEVC fields. These reuse the legacy reserved bytes and preserve the
+    // CUVIDHEVCPICPARAMS layout used by the driver.
+    unsigned char mv_hevc_enable;
+    unsigned char nuh_layer_id;
+    unsigned char default_ref_layers_active_flag;
+    unsigned char NumDirectRefLayers;
+    unsigned char max_one_active_ref_layer_flag;
+    unsigned char poc_lsb_not_present_flag;
+    unsigned char NumActiveRefLayerPics0;
+    unsigned char NumActiveRefLayerPics1;
+    unsigned char reserved1[2];
 
     // pps
     unsigned char dependent_slice_segments_enabled_flag;

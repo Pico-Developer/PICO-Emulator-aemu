@@ -19,11 +19,23 @@
 #include "host-common/MediaVpxDecoder.h"
 #include "host-common/MediaH264Decoder.h"
 #include "host-common/MediaHevcDecoder.h"
+#include "host-common/MediaMvHevcDecoder.h"
 
 #include <unordered_map>
+#include <thread>
+#include <mutex>
+#include <condition_variable>
+#include <queue>
+#include <atomic>
 
 namespace android {
 namespace emulation {
+
+struct MediaRequest {
+    MediaCodecType type;
+    MediaOperation op;
+    uint8_t* ptr;
+};
 
 class AddressSpaceHostMediaContext : public AddressSpaceDeviceContext {
 public:
@@ -43,6 +55,14 @@ private:
     static MediaCodecType getMediaCodecType(uint64_t metadata);
     static MediaOperation getMediaOperation(uint64_t metadata);
 
+    void workerThread();
+
+    std::unique_ptr<std::thread> mWorkerThread;
+    std::mutex mQueueLock;
+    std::condition_variable mQueueCv;
+    std::queue<MediaRequest> mRequestQueue;
+    std::atomic<bool> mRunning { true };
+
 #if defined(__APPLE__) && defined(__arm64__)
     static constexpr uint32_t kPageSize = 16384;
     static constexpr int kNumPages = 4097; // 64M + 16k
@@ -52,11 +72,15 @@ private:
 #endif
 
     static constexpr int kAlignment = kPageSize;
+    static constexpr size_t kStatusOffset = 4096 - 8;
+    static constexpr uint64_t kInvalidStatus = 0;
+    static constexpr uint64_t kValidStatus = 1;
 
     bool isMemoryAllocated = false;
     std::unique_ptr<MediaVpxDecoder> mVpxDecoder;
     std::unique_ptr<MediaH264Decoder> mH264Decoder;
     std::unique_ptr<MediaHevcDecoder> mHevcDecoder;
+    std::unique_ptr<MediaMvHevcDecoder> mMvHevcDecoder;
     void* mHostBuffer = nullptr;
     const address_space_device_control_ops* mControlOps = 0;
     uint64_t mGuestAddr = 0;

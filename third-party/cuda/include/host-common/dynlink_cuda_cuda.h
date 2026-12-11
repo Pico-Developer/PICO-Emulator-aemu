@@ -15,7 +15,7 @@
 #include <stdlib.h>
 
 #ifndef __CUDA_API_VERSION
-#define __CUDA_API_VERSION 4000
+#define __CUDA_API_VERSION 12060
 #endif
 
 /**
@@ -35,7 +35,7 @@
 /**
  * CUDA API version number
  */
-#define CUDA_VERSION 4000 /* 4.0 */
+#define CUDA_VERSION 12060 /* 4.0 */
 
 #ifdef __cplusplus
 extern "C" {
@@ -64,6 +64,8 @@ typedef struct CUsurfref_st *CUsurfref;                   /**< CUDA surface refe
 typedef struct CUevent_st *CUevent;                       /**< CUDA event */
 typedef struct CUstream_st *CUstream;                     /**< CUDA stream */
 typedef struct CUgraphicsResource_st *CUgraphicsResource; /**< CUDA graphics interop resource */
+typedef struct  CUexternalMemory_st * CUexternalMemory;
+typedef struct CUmipmappedArray_st *   CUmipmappedArray;
 
 typedef struct CUuuid_st                                  /**< CUDA definition of UUID */
 {
@@ -101,6 +103,15 @@ typedef enum CUevent_flags_enum
     CU_EVENT_BLOCKING_SYNC  = 1, /**< Event uses blocking synchronization */
     CU_EVENT_DISABLE_TIMING = 2  /**< Event will not record timing data */
 } CUevent_flags;
+
+typedef enum CUexternalMemoryHandleType_enum
+{
+CU_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_FD = 1,
+CU_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_WIN32 = 2,
+CU_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_WIN32_KMT = 3,
+CU_EXTERNAL_MEMORY_HANDLE_TYPE_D3D12_HEAP = 4,
+
+}CUexternalMemoryHandleType;
 
 /**
  * Array formats
@@ -897,6 +908,45 @@ typedef struct CUDA_MEMCPY3D_PEER_st
     size_t Depth;               /**< Depth of 3D memory copy */
 } CUDA_MEMCPY3D_PEER;
 
+typedef struct CUDA_EXTERNAL_MEMORY_HANDLE_DESC_st {
+    CUexternalMemoryHandleType type;
+    union {
+        int fd;
+        struct {
+            void *handle;
+            const void *name;
+        } win32;
+        const void *nvSciBufObject;
+    } handle;
+    unsigned long long size;
+    unsigned int flags;
+    unsigned long long  reserve1;
+     unsigned long long  reserve2;
+     unsigned long long  reserve3;
+     unsigned long long  reserve4;
+     unsigned long long  reserve5;
+     unsigned long long  reserve6;
+     unsigned long long  reserve7;
+      unsigned long long  reserve8;
+
+} CUDA_EXTERNAL_MEMORY_HANDLE_DESC;
+
+typedef struct CUDA_EXTERNAL_MEMORY_BUFFER_DESC_st
+{
+unsigned int  flags;
+unsigned long long  size;
+unsigned long long  offset;
+unsigned long long  reserve0;
+unsigned long long  reserve1;
+unsigned long long  reserve2;
+unsigned long long  reserve3;
+unsigned long long  reserve4;
+unsigned long long  reserve5;
+unsigned long long  reserve6;
+unsigned long long  reserve7;
+unsigned long long  reserve8;
+}CUDA_EXTERNAL_MEMORY_BUFFER_DESC;
+
 /**
  * Array descriptor
  */
@@ -922,6 +972,20 @@ typedef struct CUDA_ARRAY3D_DESCRIPTOR_st
     unsigned int NumChannels; /**< Channels per array element */
     unsigned int Flags;       /**< Flags */
 } CUDA_ARRAY3D_DESCRIPTOR;
+typedef struct CUDA_EXTERNAL_MEMORY_MIPMAPPED_ARRAY_DESC_st
+{
+unsigned long long offset;
+ CUDA_ARRAY3D_DESCRIPTOR arrayDesc;
+unsigned int numLevels;
+unsigned long long reserve; // 38-3c
+unsigned long long reserve1; //40-44
+unsigned long long reserve2; // 48-4c
+unsigned long long reserve3; // 50-54
+unsigned long long reserve4; // 58-5c
+unsigned long long reserve5; // 60-64
+unsigned long long reserve6; // 68-6c
+unsigned long long reserve7; // 70-74
+}CUDA_EXTERNAL_MEMORY_MIPMAPPED_ARRAY_DESC;
 
 #endif /* __CUDA_API_VERSION >= 3020 */
 
@@ -942,6 +1006,7 @@ typedef struct CUDA_ARRAY3D_DESCRIPTOR_st
  * to the CUDA array
  */
 #define CUDA_ARRAY3D_SURFACE_LDST   0x02
+#define CUDA_ARRAY3D_COLOR_ATTACHMENT   0x20
 
 /**
  * Override the texref format with a format inferred from the array.
@@ -1080,17 +1145,6 @@ typedef struct CUDA_ARRAY_DESCRIPTOR_st
     CUarray_format Format;      /**< Array format */
     unsigned int NumChannels;   /**< Channels per array element */
 } CUDA_ARRAY_DESCRIPTOR;
-
-typedef struct CUDA_ARRAY3D_DESCRIPTOR_st
-{
-    unsigned int Width;         /**< Width of 3D array */
-    unsigned int Height;        /**< Height of 3D array */
-    unsigned int Depth;         /**< Depth of 3D array */
-
-    CUarray_format Format;      /**< Array format */
-    unsigned int NumChannels;   /**< Channels per array element */
-    unsigned int Flags;         /**< Flags */
-} CUDA_ARRAY3D_DESCRIPTOR;
 
 #endif /* (__CUDA_API_VERSION_INTERNAL) || __CUDA_API_VERSION < 3020 */
 
@@ -1324,6 +1378,12 @@ typedef CUresult CUDAAPI tcuMemcpyPeer(CUdeviceptr dstDevice, CUcontext dstConte
 // 2D memcpy
 typedef CUresult  CUDAAPI tcuMemcpy2D(const CUDA_MEMCPY2D *pCopy);
 typedef CUresult  CUDAAPI tcuMemcpy2DUnaligned(const CUDA_MEMCPY2D *pCopy);
+typedef CUresult CUDAAPI tcuImportExternalMemory(CUexternalMemory* extMem_out, const CUDA_EXTERNAL_MEMORY_HANDLE_DESC* memHandleDesc);
+typedef CUresult CUDAAPI tcuExternalMemoryGetMappedBuffer(CUdeviceptr* devPtr, CUexternalMemory extMem, const CUDA_EXTERNAL_MEMORY_BUFFER_DESC* bufferDesc);
+typedef CUresult CUDAAPI tcuDestroyExternalMemory(CUexternalMemory extMem);
+typedef CUresult CUDAAPI tcuExternalMemoryGetMappedMipmappedArray ( CUmipmappedArray* mipmap, CUexternalMemory extMem, const CUDA_EXTERNAL_MEMORY_MIPMAPPED_ARRAY_DESC* mipmapDesc );
+typedef CUresult CUDAAPI tcuMipmappedArrayGetLevel ( CUarray* pLevelArray, CUmipmappedArray hMipmappedArray, unsigned int  level );
+typedef CUresult CUDAAPI tcuMipmappedArrayDestroy ( CUmipmappedArray hMipmappedArray );
 
 // 3D memcpy
 typedef CUresult  CUDAAPI tcuMemcpy3D(const CUDA_MEMCPY3D *pCopy);
@@ -1652,6 +1712,12 @@ extern tcuMemcpyHtoA                   *cuMemcpyHtoA;
 extern tcuMemcpyAtoH                   *cuMemcpyAtoH;
 extern tcuMemcpyAtoA                   *cuMemcpyAtoA;
 extern tcuMemcpy2D                     *cuMemcpy2D;
+extern tcuImportExternalMemory         *cuImportExternalMemory;
+extern tcuMipmappedArrayGetLevel       *cuMipmappedArrayGetLevel;
+extern tcuMipmappedArrayDestroy        *cuMipmappedArrayDestroy;
+extern tcuExternalMemoryGetMappedBuffer  *cuExternalMemoryGetMappedBuffer;
+extern tcuDestroyExternalMemory        *cuDestroyExternalMemory;
+extern tcuExternalMemoryGetMappedMipmappedArray   *cuExternalMemoryGetMappedMipmappedArray;
 extern tcuMemcpy2DUnaligned            *cuMemcpy2DUnaligned;
 extern tcuMemcpy3D                     *cuMemcpy3D;
 extern tcuMemcpyHtoDAsync              *cuMemcpyHtoDAsync;

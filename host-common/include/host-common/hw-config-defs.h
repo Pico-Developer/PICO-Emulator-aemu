@@ -161,6 +161,13 @@ HWCFG_BOOL(
   "Whether there is a gyroscope in the device.")
 
 HWCFG_BOOL(
+  hw_handtracking_enable,
+  "hw.handtracking.enable",
+  "no",
+  "Handtracking settings page",
+  "Whether to show the handtracking settings page")
+
+HWCFG_BOOL(
   hw_audioInput,
   "hw.audioInput",
   "yes",
@@ -294,6 +301,13 @@ HWCFG_STRING(
   "")
 
 HWCFG_INT(
+  hw_gltransport_pipe_blockMode,
+  "hw.gltransport.pipe.blockMode",
+  0,
+  "For pipe graphics, the block mode to use. 0: non-blocking, 1: blocking.",
+  "")
+
+HWCFG_INT(
   hw_gltransport_asg_writeBufferSize,
   "hw.gltransport.asg.writeBufferSize",
   1048576,
@@ -312,6 +326,20 @@ HWCFG_INT(
   "hw.gltransport.asg.dataRingSize",
   32768,
   "For address space graphics, the size of the ring used to transfer larger buffers.",
+  "")
+
+HWCFG_INT(
+  hw_gltransport_asg_backoffiters,
+  "hw.gltransport.asg.backoffiters",
+  50000000,
+  "For address space graphics, the number of times to back off when the guest is starved of resources.",
+  "")
+
+HWCFG_INT(
+  hw_gltransport_asg_backoffincrement,
+  "hw.gltransport.asg.backoffincrement",
+  50000000,
+  "For address space graphics, the amount to increment the backoff counter by each time.",
   "")
 
 HWCFG_INT(
@@ -565,6 +593,55 @@ HWCFG_STRING(
   "auto",
   "GPU emulation mode",
   "This value determines how GPU emulation is implemented.")
+
+HWCFG_BOOL(
+  hw_gpu_device_profile_enabled,
+  "hw.gpu.device_profile.enabled",
+  "no",
+  "GPU device profile",
+  "Expose the configured GLES and Vulkan device identity to guest applications.")
+
+HWCFG_STRING(
+  hw_gpu_device_profile_gl_vendor,
+  "hw.gpu.device_profile.gl.vendor",
+  "Qualcomm",
+  "GPU device profile GLES vendor",
+  "Value returned by Guest ANGLE for GL_VENDOR.")
+
+HWCFG_STRING(
+  hw_gpu_device_profile_gl_renderer,
+  "hw.gpu.device_profile.gl.renderer",
+  "Adreno (TM) 840",
+  "GPU device profile GLES renderer",
+  "Value returned by Guest ANGLE for GL_RENDERER.")
+
+HWCFG_STRING(
+  hw_gpu_device_profile_vk_vendor_id,
+  "hw.gpu.device_profile.vk.vendor_id",
+  "0x5143",
+  "GPU device profile Vulkan vendor ID",
+  "Value returned by vkGetPhysicalDeviceProperties for vendorID.")
+
+HWCFG_STRING(
+  hw_gpu_device_profile_vk_device_id,
+  "hw.gpu.device_profile.vk.device_id",
+  "0x44050a31",
+  "GPU device profile Vulkan device ID",
+  "Value returned by vkGetPhysicalDeviceProperties for deviceID.")
+
+HWCFG_STRING(
+  hw_gpu_device_profile_vk_device_name,
+  "hw.gpu.device_profile.vk.device_name",
+  "Adreno (TM) 840",
+  "GPU device profile Vulkan device name",
+  "Value returned by vkGetPhysicalDeviceProperties for deviceName.")
+
+HWCFG_STRING(
+  hw_gpu_device_profile_vk_driver_name,
+  "hw.gpu.device_profile.vk.driver_name",
+  "Qualcomm Technologies Inc. Adreno Vulkan Driver",
+  "GPU device profile Vulkan driver name",
+  "Value returned through VkPhysicalDeviceDriverProperties for driverName.")
 
 HWCFG_STRING(
   hw_initialOrientation,
@@ -880,6 +957,27 @@ HWCFG_STRING(
   "",
   "kernel boot parameters string.",
   "")
+
+HWCFG_INT(
+  page_reporting_page_reporting_order,
+  "page_reporting.page_reporting_order",
+  2,
+  "Free page reporting order",
+  "Kernel page reporting order passed to the guest.")
+
+HWCFG_BOOL(
+  balloon_enabled,
+  "balloon.enabled",
+  "yes",
+  "Virtio balloon support",
+  "Whether to add the default virtio-balloon device.")
+
+HWCFG_BOOL(
+  guest_mem_reclaim_enabled,
+  "guest.mem_reclaim.enabled",
+  "yes",
+  "Guest memory reclaim support",
+  "Whether to pass memory reclaim enablement to the guest.")
 
 HWCFG_STRING(
   kernel_newDeviceNaming,

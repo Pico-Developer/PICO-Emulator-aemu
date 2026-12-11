@@ -103,7 +103,7 @@ typedef struct
     unsigned char progressive_sequence;     /**< OUT: 0=interlaced, 1=progressive                                      */
     unsigned char bit_depth_luma_minus8;    /**< OUT: high bit depth luma. E.g, 2 for 10-bitdepth, 4 for 12-bitdepth   */
     unsigned char bit_depth_chroma_minus8;  /**< OUT: high bit depth chroma. E.g, 2 for 10-bitdepth, 4 for 12-bitdepth */
-    unsigned char reserved1;                /**< Reserved for future use                                               */
+    unsigned char min_num_decode_surfaces;  /**< OUT: Minimum decode surfaces required for correct decoding */
     unsigned int coded_width;               /**< OUT: coded frame width in pixels                                      */
     unsigned int coded_height;              /**< OUT: coded frame height in pixels                                     */
    /**

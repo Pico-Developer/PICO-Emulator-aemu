@@ -43,4 +43,11 @@ typedef struct QAndroidRecordScreenAgent {
     const char* (*startSharedMemoryModule)(int desiredFps);
 
     bool (*stopSharedMemoryModule)();
+
+    // Stop a recorder only when its callback belongs to |opaque|.
+    bool (*stopRecordingForOwner)(void* opaque);
+
+    // 设置普通和按下时的光标图片；调用时复制图片数据。
+    bool (*setCursorImages)(const ScreenRecorderCursorImage* normal,
+                            const ScreenRecorderCursorImage* pressed);
 } QAndroidRecordScreenAgent;

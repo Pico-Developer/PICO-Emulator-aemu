@@ -28,9 +28,10 @@
 namespace android {
 namespace base {
 void tracking_event_init(const std::string& version, bool isOverSea, bool isReleaseVersion, bool isSpaceOS);
+void tracking_event_set_config_ini_path(const std::string& configIniPath);
 void tracking_event_send(int eventType, const std::string& msg);
 void tracking_event_destroy();
 std::string tracking_event_deviceSn(bool isOverSea);
 std::string tracking_event_deviceId();
-}
-}
+}  // namespace base
+}  // namespace android

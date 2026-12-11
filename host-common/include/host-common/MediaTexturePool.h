@@ -31,8 +31,12 @@ class MediaTexturePool {
 public:
     // for now, there is only NV12
     struct TextureFrame {
-        uint32_t Ytex;
-        uint32_t UVtex;
+        uint64_t Yimage;
+        uint64_t Yhandle;
+        uint64_t Ysize;
+        uint64_t UVimage;
+        uint64_t UVhandle;
+        uint64_t UVsize;
     };
 
     // get a TextureFrame structure to hold decoded frame
@@ -50,7 +54,7 @@ public:
 
 private:
     using TexSizes = std::pair<int, int>;
-    using TexFrame = std::pair<uint32_t, uint32_t>;
+    using TexFrame = std::pair<uint64_t, uint64_t>;
     using Pool = std::list<TextureFrame>;
     using PoolHandle = std::list<TextureFrame>*;
     std::map<TexSizes, PoolHandle> m_WH_to_PoolHandle;

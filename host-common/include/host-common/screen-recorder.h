@@ -66,9 +66,24 @@ typedef struct RecordingInfo {
     uint32_t timeLimit;
     uint32_t fps;
     uint32_t displayId;
+    bool captureCursor;
     RecordingCallback cb;
     void* opaque;
+    // 为 true 时，录制前按目标宽高居中裁剪。
+    bool centerCrop;
 } RecordingInfo;
+
+// Cursor image data for screen recording overlay.
+// Pixels are expected to be RGBA8888 (4 bytes per pixel).
+// |strideBytes| may be 0 to indicate tightly packed (width * 4).
+typedef struct ScreenRecorderCursorImage {
+    const uint8_t* rgba;
+    uint32_t width;
+    uint32_t height;
+    uint32_t strideBytes;
+    int32_t hotspotX;
+    int32_t hotspotY;
+} ScreenRecorderCursorImage;
 
 // Initializes internal global structure. Call this before doing any recording
 // operations. |w| and |h| are the FrameBuffer width and height. |dpy_agent| is
@@ -81,7 +96,14 @@ extern void screen_recorder_init(uint32_t w,
 // Starts recording the screen. When stopped, the file will be saved as
 // |info->filename|. Set |async| true do not block as recording initialization
 // takes time. Returns true if recorder started recording, false if it failed.
-extern bool screen_recorder_start(const RecordingInfo* info, bool async);
+// centerCrop 为 true 时，先居中裁剪，再编码；默认不裁剪。
+#ifdef __cplusplus
+extern bool screen_recorder_start(const RecordingInfo* info, bool async,
+                                  bool centerCrop = false);
+#else
+extern bool screen_recorder_start(const RecordingInfo* info, bool async,
+                                  bool centerCrop);
+#endif
 // Stop recording. After calling this function, the encoder will stop processing
 // frames. The encoder still needs to process any remaining frames it has, so
 // calling this does not mean that the encoder has finished and |filename| is
@@ -91,10 +113,30 @@ extern bool screen_recorder_start(const RecordingInfo* info, bool async);
 extern bool screen_recorder_stop(bool async);
 // Get the recorder's current state.
 extern RecorderStates screen_recorder_state_get(void);
+// Stop a recorder only when its callback belongs to |opaque|.
+extern bool screen_recorder_stop_for_owner(void* opaque);
 // Starts the shared memory region. Note that the desired framerate
 // can be ignored.
 extern const char* start_shared_memory_module(int desiredFps);
 // Stops the webrtc module
 extern bool stop_shared_memory_module();
+
+// Publishes the latest cursor position and button state.
+extern void screen_recorder_set_cursor_state(int x, int y, int buttonsState, int displayId);
+
+// Retrieves the last published cursor position and button state.
+// Returns false if no cursor state is currently available.
+extern bool screen_recorder_get_cursor_state(int* x, int* y, int* buttonsState, int* displayId);
+
+// Cursor image helper APIs.
+// The recorder implementation copies the provided image data during the call.
+// Callers may free/modify their buffers after this function returns.
+extern bool screen_recorder_set_cursor_images(const ScreenRecorderCursorImage* normal,
+                                              const ScreenRecorderCursorImage* pressed);
+
+// Retrieves the current cursor images.
+// The returned pointers are owned by the recorder implementation.
+extern bool screen_recorder_get_cursor_images(ScreenRecorderCursorImage* normalOut,
+                                              ScreenRecorderCursorImage* pressedOut);
 
 ANDROID_END_HEADER

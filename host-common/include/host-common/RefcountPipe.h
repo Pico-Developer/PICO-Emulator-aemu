@@ -15,21 +15,24 @@
 
 #include "AndroidPipe.h"
 
-#include <fstream>
+#include <cstddef>
+#include <cstdint>
 #include <functional>
+#include <set>
 
 namespace android {
 namespace emulation {
 
 using OnLastColorBufferRef = std::function<void(uint32_t)>;
 
-// This is a pipe for refcounting guest side objects.
 class RefcountPipe final : public AndroidPipe {
 public:
     class Service final : public AndroidPipe::Service {
     public:
         Service();
-        AndroidPipe* create(void* hwPipe, const char* args, enum AndroidPipeFlags flags) override;
+        AndroidPipe* create(void* hwPipe,
+                            const char* args,
+                            enum AndroidPipeFlags flags) override;
         AndroidPipe* load(void* hwPipe,
                           const char* args,
                           android::base::Stream* stream) override;
@@ -43,13 +46,18 @@ public:
     void onGuestClose(PipeCloseReason reason) override;
     unsigned onGuestPoll() const override;
     int onGuestRecv(AndroidPipeBuffer* buffers, int numBuffers) override;
-    int onGuestSend(const AndroidPipeBuffer* buffers, int numBuffers,
+    int onGuestSend(const AndroidPipeBuffer* buffers,
+                    int numBuffers,
                     void** newPipePtr) override;
     void onGuestWantWakeOn(int flags) override {}
     void onSave(base::Stream* stream) override;
+    bool loadValid() const { return mLoadValid; }
 
 private:
-    uint32_t mHandle;
+    std::set<uint32_t> mHandles;
+    uint32_t mPendingHandleWord = 0;
+    size_t mPendingHandleBytesUsed = 0;
+    bool mLoadValid = true;
 };
 
 void registerRefcountPipeService();

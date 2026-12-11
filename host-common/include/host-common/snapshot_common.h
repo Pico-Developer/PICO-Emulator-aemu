@@ -16,9 +16,10 @@
 
 #pragma once
 
-#include "interface.h"
+#include "host-common/snapshot_interface.h"
 
 #include "aemu/base/files/Stream.h"
+#include "render-utils/snapshot_operations.h"
 
 #include <memory>
 #include <string>
@@ -39,13 +40,9 @@ struct SnapshotRamBlock {
 namespace android {
 namespace snapshot {
 
-class ITextureSaver;
-class TextureSaver;
-class ITextureLoader;
-class TextureLoader;
-using ITextureSaverPtr = std::shared_ptr<ITextureSaver>;
-using ITextureLoaderPtr = std::shared_ptr<ITextureLoader>;
-using ITextureLoaderWPtr = std::weak_ptr<ITextureLoader>;
+using ITextureSaverPtr = std::shared_ptr<gfxstream::ITextureSaver>;
+using ITextureLoaderPtr = std::shared_ptr<gfxstream::ITextureLoader>;
+using ITextureLoaderWPtr = std::weak_ptr<gfxstream::ITextureLoader>;
 
 struct SnapshotSaveStream {
     android::base::Stream* stream = nullptr;

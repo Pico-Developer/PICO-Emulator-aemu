@@ -33,9 +33,9 @@ public:
     MemStream(MemStream&& other) = default;
     MemStream& operator=(MemStream&& other) = default;
 
-    int writtenSize() const;
-    int readPos() const;
-    int readSize() const;
+    ssize_t writtenSize() const;
+    ssize_t readPos() const;
+    ssize_t readSize() const;
 
     // Stream interface implementation.
     ssize_t read(void* buffer, size_t size) override;
@@ -57,7 +57,7 @@ private:
     DISALLOW_COPY_AND_ASSIGN(MemStream);
 
     Buffer mData;
-    int mReadPos = 0;
+    ssize_t mReadPos = 0;
     void* mPb = nullptr;
 };
 
